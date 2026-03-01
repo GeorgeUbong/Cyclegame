@@ -8,22 +8,31 @@ import bikeModelUrl from './assets/bike.glb';
 const keys = {
     forward: false,
     backward: false,
+    left: false,
+    right: false,
 }
 //constants
-const acceleration = 0.01; 
-const friction = 0.94;     
-const maxSpeed = 0.08;
+const acceleration = 0.01;
+const turnSpeed = 0.02;
+const friction = 0.98;     
+const maxSpeed = 0.8;
 //state of move
 let velocityZ = 0;
+let velocityY = 0;
+let velocityX = 0;
 
 window.addEventListener('keydown', (e) => {
     if (e.code === 'ArrowUp') keys.forward = true;
     if (e.code === 'ArrowDown') keys.backward = true;
+    if (e.code === 'ArrowLeft') keys.left = true;
+    if (e.code === 'ArrowRight') keys.right = true;
 });
 //release
 window.addEventListener('keyup', (e) => {
     if (e.code === 'ArrowUp') keys.forward = false;
     if (e.code === 'ArrowDown') keys.backward = false;
+    if (e.code === 'ArrowLeft') keys.left = false;
+    if (e.code === 'ArrowRight') keys.right = false;
 })
 
 let model;
@@ -64,8 +73,8 @@ if (container) {
 
 //road 
 //widtrh and legth
-const roadWidth= 20;
-const roadLength = 100;
+const roadWidth= 40;
+const roadLength = 150;
 const roadGeometry = new THREE.PlaneGeometry(roadWidth, roadLength, 10, 10);
 //Road material
 const roadMaterial = new THREE.MeshStandardMaterial({color: 0x33333, side:THREE.DoubleSide});
@@ -99,20 +108,40 @@ window.addEventListener('resize', () => {
     renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
+const direction = new THREE.Vector3()
+
 //rendering scene
 function animate() {
     requestAnimationFrame(animate);
     controls.update();
     scene.add(road)
-    renderer.render(scene, camera);
 
-    
     if (keys.forward) velocityZ -= acceleration;
     if (keys.backward) velocityZ += acceleration;
 
-    if (Math.abs(velocityZ) > maxSpeed) velocityZ = Math.sign(velocityZ) * maxSpeed;
-    
+    if (keys.right) model.rotation.y -= turnSpeed;
+    if (keys.left) model.rotation.y += turnSpeed;
+
+    // clamp speed
+    if (Math.abs(velocityZ) > maxSpeed) {
+        velocityZ = Math.sign(velocityZ) * maxSpeed;
+    }
+  
+    // friction
     velocityZ *= friction;
-    model.position.z += velocityZ;
+
+    // tilt bike visually
+    model.rotation.z = keys.left
+        ? 0.1
+        : keys.right
+        ? -0.1
+        : 0;
+
+    // move in facing direction
+    const angle = model.rotation.y;
+    model.position.x += Math.sin(angle) * velocityZ;
+    model.position.z += Math.cos(angle) * velocityZ;
+
+    renderer.render(scene, camera);
 }
 renderer.setAnimationLoop(animate);
