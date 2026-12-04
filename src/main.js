@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
 import { createMongooseBMX } from './bike.js';
+import { createBMXRider } from './character.js';
 import { setupCameraControls } from './orbitControls.js';
 import { createSteppeEnvironment } from './environment.js';
 
@@ -73,6 +74,7 @@ const cameraRig = setupCameraControls(
 );
 
 let isRiding = false;
+let isRiderVisible = true;
 let speedMultiplier = 1.0;
 
 // Smooth Velocity Simulation State
@@ -289,6 +291,35 @@ function createRightSideControls() {
     }
   });
 
+  // Hide / Show Rider Toggle Button
+  const riderToggleBtn = document.createElement('button');
+  riderToggleBtn.textContent = 'Hide Rider';
+  Object.assign(riderToggleBtn.style, {
+    padding: '9px 14px',
+    fontSize: '12px',
+    fontWeight: '700',
+    letterSpacing: '0.4px',
+    color: '#ffffff',
+    backgroundColor: 'rgba(255, 255, 255, 0.12)',
+    border: '1px solid rgba(255, 255, 255, 0.2)',
+    borderRadius: '10px',
+    cursor: 'pointer',
+    transition: 'all 0.2s ease',
+  });
+
+  riderToggleBtn.addEventListener('click', () => {
+    isRiderVisible = !isRiderVisible;
+    rider.riderGroup.visible = isRiderVisible;
+
+    riderToggleBtn.textContent = isRiderVisible ? 'Hide Rider' : 'Show Rider';
+    riderToggleBtn.style.backgroundColor = isRiderVisible
+      ? 'rgba(255, 255, 255, 0.12)'
+      : 'rgba(255, 82, 0, 0.25)';
+    riderToggleBtn.style.borderColor = isRiderVisible
+      ? 'rgba(255, 255, 255, 0.2)'
+      : '#ff7733';
+  });
+
   // Speed Section Label
   const speedLabel = document.createElement('div');
 
@@ -382,6 +413,8 @@ function createRightSideControls() {
   ];
   const colorButtons = new Map();
 
+  let selectedBikeColor = bikeColors[0].value;
+
   function updateColorButtonStyles() {
     colorButtons.forEach((btn, color) => {
       const active = color === selectedBikeColor;
@@ -393,8 +426,6 @@ function createRightSideControls() {
         : 'none';
     });
   }
-
-  let selectedBikeColor = bikeColors[0].value;
 
   bikeColors.forEach(({ name, value }) => {
     const btn = document.createElement('button');
@@ -436,6 +467,7 @@ function createRightSideControls() {
   });
 
   panel.appendChild(rideBtn);
+  panel.appendChild(riderToggleBtn);
   panel.appendChild(speedLabel);
   panel.appendChild(speedGrid);
   panel.appendChild(colorLabel);
@@ -704,9 +736,11 @@ function updateScrollingTerrain(scrollZ, roughnessBlend) {
   hfShape.update();
 }
 
-// --- 6. BMX VEHICLE & SUSPENSION SETUP ---
+// --- 6. BMX VEHICLE, RIDER & SUSPENSION SETUP ---
 
 const bmx = createMongooseBMX();
+const rider = createBMXRider();
+bmx.rootGroup.add(rider.riderGroup);
 
 scene.add(bmx.rootGroup);
 scene.add(bmx.frontWheelMesh);
@@ -792,6 +826,7 @@ const clock = new THREE.Clock();
 let terrainScrollZ = 0;
 let roughnessBlend = 0;
 let wheelSpinAngle = 0;
+let crankAngle = 0;
 
 function animate() {
   requestAnimationFrame(animate);
@@ -946,6 +981,7 @@ function animate() {
     (currentVelocity * dt) / bmx.wheelRadius;
 
   wheelSpinAngle -= wheelAngularStep;
+  crankAngle -= wheelAngularStep * 0.55;
 
   // Front Wheel
   vehicle.updateWheelTransform(0);
@@ -991,6 +1027,7 @@ function animate() {
 
   // Steering and leaning scaled by current velocity
   const microSteer = Math.sin(terrainScrollZ * 0.7) * 0.06 * motionFactor;
+  const leanAngle = Math.sin(terrainScrollZ * 0.45) * 0.08 * motionFactor;
 
   bmx.updateRig({
     steerAngle: microSteer,
@@ -1000,8 +1037,21 @@ function animate() {
 
     wheelSpinDelta: -wheelAngularStep,
 
-    leanAngle: Math.sin(terrainScrollZ * 0.45) * 0.08 * motionFactor,
+    leanAngle,
   });
+
+  // Update Rider IK & Pedaling Pose
+  if (isRiderVisible) {
+    rider.updateRider({
+      crankAngle,
+      steerAngle: microSteer,
+      frontCompression,
+      rearCompression,
+      motionFactor,
+      chassisHeight: chassisBody.position.y,
+      dt,
+    });
+  }
 
   // Update camera.
   cameraRig.update(bmx.rootGroup.position);
