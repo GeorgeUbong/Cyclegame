@@ -1,6 +1,9 @@
-import { defineConfig } from 'vite';
+import { defineConfig } from 'vite'
 
+// https://vite.dev/config/
 export default defineConfig({
-  // This tells Vite: "If you see a .glb file, don't try to read it as code!"
-  assetsInclude: ['**/*.glb']
-});
+  devtools: {
+    // Remove this `apply` property to enable devtools for build as well
+    apply: 'serve',
+  },
+})
