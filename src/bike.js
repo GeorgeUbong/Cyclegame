@@ -947,7 +947,7 @@ export function createMongooseBMX() {
     new THREE.PlaneGeometry(0.1, 0.018),
     new THREE.MeshBasicMaterial({
       map: createDecalTexture('UBXX', {
-        color: '#ff8c24',
+        color: '#ffffff',
         weight: '900',
         style: 'italic',
         family: 'Arial Black, Impact, Arial, sans-serif',
