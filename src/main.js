@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
-import { createMongooseBMX } from './bike.js';
-import { createBMXRider } from './character.js';
-import { setupCameraControls } from './orbitControls.js';
-import { createSteppeEnvironment } from './environment.js';
+import { createMongooseBMX } from './world/bike.js';
+import { createBMXRider } from './world/character.js';
+import { setupCameraControls } from './mechanics/orbitControls.js';
+import { createSteppeEnvironment } from './world/environment.js';
 
 // --- 0. FULL-SCREEN VIEWPORT LOCK ---
 document.documentElement.style.margin = '0';
@@ -41,6 +41,10 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
 renderer.domElement.style.display = 'block';
+renderer.domElement.style.position = 'fixed';
+renderer.domElement.style.top = '0';
+renderer.domElement.style.left = '0';
+renderer.domElement.style.zIndex = '0';
 
 document.body.appendChild(renderer.domElement);
 
@@ -81,6 +85,7 @@ let speedMultiplier = 1.0;
 const BASE_MAX_SPEED = 2.6;
 const ACCEL_RATE = 3.2; // m/s^2 ramp-up when starting
 const DECEL_RATE = 4.4; // m/s^2 smooth coast/braking when stopping
+const STARTING_VELOCITY = 0.45;
 let currentVelocity = 0.0;
 
 // Suspension Load Tester State (0 to 60 kg)
@@ -275,6 +280,10 @@ function createRightSideControls() {
 
   rideBtn.addEventListener('click', () => {
     isRiding = !isRiding;
+
+    if (isRiding) {
+      currentVelocity = Math.max(currentVelocity, STARTING_VELOCITY);
+    }
 
     rideBtn.textContent = isRiding
       ? 'Stop Riding'
